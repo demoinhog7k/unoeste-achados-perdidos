@@ -1,0 +1,56 @@
+# 🔍 Sistema de Achados e Perdidos - Unoeste
+
+
+
+---
+
+## 👨‍🎓 Identificação do Aluno
+
+* **Nome:** Kayann Gabriel Justino Uoya
+* **RA:** 9332111006
+* **Disciplina:** PRÁTICA EM ENGENHARIA DE SOFTWARE II
+
+---
+
+## 🚀 Tecnologias Utilizadas
+
+* **Frontend:** React.js, React Bootstrap, Axios.
+* **Backend:** Node.js, Express.
+* **Banco de Dados:** MySQL (com script de criação automática).
+* **Uploads:** Multer (Armazenamento de imagens locais).
+* **Segurança/Config:** Dotenv (Variáveis de ambiente).
+
+## 📋 Pré-requisitos (Obrigatório)
+
+Para que o sistema funcione, o computador onde será testado precisa ter instalado:
+1.  **Node.js**
+2.  **MySQL Server** (rodando na porta padrão 3306)
+
+## ⚙️ Configuração do Banco de Dados (.env)
+
+O projeto cria o banco de dados automaticamente. No entanto, você deve verificar a senha do MySQL.
+
+1.  Abra a pasta `backend`.
+2.  Abra (ou crie) o arquivo `.env`.
+3.  **IMPORTANTE:** Se a sua senha do MySQL não for `root`, altere a linha `DB_PASS`:
+
+```env
+PORT=4001
+DB_HOST=localhost
+DB_USER=root
+DB_PASS=root      <-- ALTERE AQUI PARA A SUA SENHA DO MYSQL (ex: 1234, admin, vazia)
+DB_NAME=unoeste_achados
+
+
+Se precisar "limpar" o sistema e restaurar os dados de apresentação , use o script de reset.
+
+No terminal, dentro da pasta backend:
+
+
+node popularBanco.js
+
+Atenção: Isso apaga todos os registros atuais e restaura o padrão.
+
+https://github.com/demoinhog7k/unoeste-achados-perdidos.git
+
+https://drive.google.com/file/d/1WRyIh8mK27SWbq_xYQfrAYiQgCPnVrU6/view?usp=sharing
