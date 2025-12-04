@@ -1,260 +1,153 @@
-// frontend/src/pages/Cadastro.js
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Form, Button, Alert, Container, Card } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import { Form, Button, Container, Row, Col, Alert, Card } from 'react-bootstrap';
 
-// Estado inicial do formulário
-const initialFormData = {
-  nome: '',
-  localEncontrado: '',
-  dataEncontrado: '',
-  nomePessoaEncontrou: '',
-  urlFoto: '',
-  observacoes: '',
-  idTipoObjeto: '' // ID do tipo de objeto
-};
+export default function Cadastro() {
+  const navigate = useNavigate();
+  const [tipos, setTipos] = useState([]);
+  const [erro, setErro] = useState('');
+  const [enviando, setEnviando] = useState(false); // Para evitar clique duplo
+  
+  const [nome, setNome] = useState('');
+  const [local, setLocal] = useState('');
+  const [data, setData] = useState('');
+  const [quem, setQuem] = useState('');
+  const [obs, setObs] = useState('');
+  const [tipoId, setTipoId] = useState('');
+  const [arquivo, setArquivo] = useState(null);
 
-const Cadastro = () => {
-  const [formData, setFormData] = useState(initialFormData);
-  const [tiposObjetos, setTiposObjetos] = useState([]);
-  const [errors, setErrors] = useState({});
-  const [submissionError, setSubmissionError] = useState('');
-
-  const navigate = useNavigate(); // Hook para redirecionar o usuário
-
-  // 1. Buscar os tipos de objetos
   useEffect(() => {
-    const fetchTiposObjetos = async () => {
-      try {
-        // Chamada GET para o endpoint de tipos de objetos
-        const response = await axios.get('http://localhost:4000/tiposObjetos');
-        setTiposObjetos(response.data);
-      } catch (err) {
-        console.error("Erro ao buscar tipos de objetos:", err);
-        setSubmissionError('Não foi possível carregar os tipos de objetos.');
-      }
-    };
-    fetchTiposObjetos();
+    axios.get('http://localhost:4001/tiposObjetos')
+      .then(res => setTipos(res.data))
+      .catch(err => console.error(err));
   }, []);
 
-  // 2. Função de Validação
-  const validate = () => {
-    let newErrors = {};
-    let isValid = true;
-    
-    // Lista de campos obrigatórios (Observações é opcional)
-    const requiredFields = [
-      'nome', 'localEncontrado', 'dataEncontrado', 
-      'nomePessoaEncontrou', 'urlFoto', 'idTipoObjeto'
-    ];
-
-    requiredFields.forEach(field => {
-      if (!formData[field] || formData[field].trim() === '') {
-        newErrors[field] = 'Este campo é obrigatório!';
-        isValid = false;
-      }
-    });
-
-    setErrors(newErrors);
-    return isValid;
-  };
-
-  // 3. Função de manipulação de mudança no formulário
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-    
-    // Limpar o erro quando o usuário começa a digitar no campo
-    if (errors[name]) {
-        setErrors(prev => ({
-            ...prev,
-            [name]: ''
-        }));
-    }
-  };
-
-  // 4. Função de Submissão do Formulário
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmissionError('');
+    setErro('');
 
-    // **Validação antes da submissão**
-    if (!validate()) {
-      alert('Por favor, preencha todos os campos obrigatórios corretamente!');
-      return; // Interrompe a submissão
+    // 1. Validação de Campos Vazios
+    if (!nome || !local || !data || !quem || !tipoId) {
+      setErro("Preencha os campos obrigatórios (*)");
+      return;
     }
 
-    try {
-      // Ajuste para garantir que idTipoObjeto seja um número
-      const payload = {
-          ...formData,
-          idTipoObjeto: parseInt(formData.idTipoObjeto)
-      };
-      
-      // Chamada POST para o endpoint de achados
-      await axios.post('http://localhost:4000/achados', payload);
-      
-      alert('Objeto cadastrado com sucesso!');
-      
-      // **Após o cadastro, exibe a vitrine (redireciona)**
-      navigate('/');
-      
-    } catch (err) {
-      console.error("Erro ao cadastrar objeto:", err);
-      // Exibe a mensagem de erro que veio do backend ou uma padrão
-      setSubmissionError('Erro ao cadastrar objeto. Tente novamente. (Detalhe: ' + (err.response?.data?.message || err.message) + ')');
+    // 2. Validação de Data Futura
+    const dataSelecionada = new Date(data);
+    const hoje = new Date();
+    // Zeramos as horas para comparar apenas o dia
+    hoje.setHours(0,0,0,0); 
+    
+    // Adicionamos a compensação do fuso horário para evitar bugs de "ontem"
+    const dataSelecionadaAjustada = new Date(dataSelecionada.getTime() + dataSelecionada.getTimezoneOffset() * 60000);
+
+    if (dataSelecionadaAjustada > hoje) {
+        setErro("Erro: Você não pode registrar um objeto encontrado no futuro!");
+        return;
     }
+
+    setEnviando(true); // Bloqueia o botão
+
+    const formData = new FormData();
+    formData.append('nome_objeto', nome);
+    formData.append('local_encontrado', local);
+    formData.append('data_encontrado', data);
+    formData.append('quem_encontrou', quem);
+    formData.append('observacoes', obs);
+    formData.append('tipo_id', tipoId);
+    
+    if (arquivo) {
+      formData.append('imagem', arquivo);
+    }
+
+    axios.post('http://localhost:4001/achados', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    .then(() => {
+        alert("Objeto cadastrado com sucesso!");
+        navigate('/');
+    })
+    .catch(err => {
+        console.error(err);
+        setErro("Erro ao cadastrar.");
+        setEnviando(false); // Libera o botão se der erro
+    });
   };
 
   return (
-    <Container>
-      <h2 className="mb-4">Registrar um Objeto Encontrado 📋</h2>
-      <Card className="p-4">
-        {submissionError && <Alert variant="danger">{submissionError}</Alert>}
+    <Container className="mt-4">
+      <Card className="p-4 shadow-sm">
+        <h2 className="mb-4">Registrar Objeto</h2>
+        {erro && <Alert variant="danger">{erro}</Alert>}
         
         <Form onSubmit={handleSubmit}>
-          <Row className="mb-3">
-            <Col md={6}>
-              {/* Nome do Objeto */}
-              <Form.Group controlId="nome">
-                <Form.Label>Nome do objeto*</Form.Label>
-                <Form.Control 
-                  type="text"
-                  name="nome"
-                  value={formData.nome}
-                  onChange={handleChange}
-                  isInvalid={!!errors.nome}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {errors.nome}
-                </Form.Control.Feedback>
-              </Form.Group>
-            </Col>
-            <Col md={6}>
-              {/* Tipo do Objeto (Select) */}
-              <Form.Group controlId="idTipoObjeto">
-                <Form.Label>Escolha o tipo do objeto*</Form.Label>
-                <Form.Select 
-                  name="idTipoObjeto"
-                  value={formData.idTipoObjeto}
-                  onChange={handleChange}
-                  isInvalid={!!errors.idTipoObjeto}
-                >
-                  <option value="">Selecione...</option>
-                  {tiposObjetos.map(tipo => (
-                    <option key={tipo.id} value={tipo.id}>
-                      {tipo.nome}
-                    </option>
-                  ))}
-                </Form.Select>
-                <Form.Control.Feedback type="invalid">
-                  {errors.idTipoObjeto}
-                </Form.Control.Feedback>
-              </Form.Group>
-            </Col>
-          </Row>
+          <Form.Group className="mb-3">
+            <Form.Label>Nome do Objeto *</Form.Label>
+            <Form.Control type="text" value={nome} onChange={e => setNome(e.target.value)} placeholder="Ex: Garrafa Azul" />
+          </Form.Group>
 
-          <Row className="mb-3">
-            <Col md={6}>
-              {/* Local Onde Foi Encontrado */}
-              <Form.Group controlId="localEncontrado">
-                <Form.Label>Local onde foi encontrado*</Form.Label>
-                <Form.Control 
-                  type="text"
-                  name="localEncontrado"
-                  value={formData.localEncontrado}
-                  onChange={handleChange}
-                  isInvalid={!!errors.localEncontrado}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {errors.localEncontrado}
-                </Form.Control.Feedback>
-              </Form.Group>
-            </Col>
-            <Col md={6}>
-              {/* Data em que foi encontrado */}
-              <Form.Group controlId="dataEncontrado">
-                <Form.Label>Data em que o objeto foi encontrado*</Form.Label>
-                <Form.Control 
-                  type="date" // Input type date
-                  name="dataEncontrado"
-                  value={formData.dataEncontrado}
-                  onChange={handleChange}
-                  isInvalid={!!errors.dataEncontrado}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {errors.dataEncontrado}
-                </Form.Control.Feedback>
-              </Form.Group>
-            </Col>
-          </Row>
-          
-          <Row className="mb-3">
-             <Col md={6}>
-              {/* Nome da Pessoa que Encontrou */}
-              <Form.Group controlId="nomePessoaEncontrou">
-                <Form.Label>Nome da pessoa que o encontrou*</Form.Label>
-                <Form.Control 
-                  type="text"
-                  name="nomePessoaEncontrou"
-                  value={formData.nomePessoaEncontrou}
-                  onChange={handleChange}
-                  isInvalid={!!errors.nomePessoaEncontrou}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {errors.nomePessoaEncontrou}
-                </Form.Control.Feedback>
-              </Form.Group>
-            </Col>
-            <Col md={6}>
-              {/* URL da Foto do Objeto */}
-              <Form.Group controlId="urlFoto">
-                <Form.Label>URL da foto do objeto*</Form.Label>
-                <Form.Control 
-                  type="url" // Input type URL para melhor validação do navegador
-                  name="urlFoto"
-                  value={formData.urlFoto}
-                  onChange={handleChange}
-                  isInvalid={!!errors.urlFoto}
-                />
-                <Form.Control.Feedback type="invalid">
-                  {errors.urlFoto}
-                </Form.Control.Feedback>
-                <Form.Text className="text-muted">
-                  Use uma URL de imagem válida (ex: https://...).
-                </Form.Text>
-              </Form.Group>
-            </Col>
-          </Row>
+          <Form.Group className="mb-3">
+            <Form.Label>Local *</Form.Label>
+            <Form.Control type="text" value={local} onChange={e => setLocal(e.target.value)} />
+          </Form.Group>
 
-          <Row className="mb-4">
-            <Col>
-              {/* Observações (Campo opcional) */}
-              <Form.Group controlId="observacoes">
-                <Form.Label>Observações</Form.Label>
-                <Form.Control 
-                  as="textarea"
-                  rows={3}
-                  name="observacoes"
-                  value={formData.observacoes}
-                  onChange={handleChange}
-                />
-              </Form.Group>
-            </Col>
-          </Row>
+          <div className="row">
+            <div className="col-md-6">
+                <Form.Group className="mb-3">
+                    <Form.Label>Data *</Form.Label>
+                    <Form.Control 
+                        type="date" 
+                        value={data} 
+                        onChange={e => setData(e.target.value)} 
+                        // Trava datas futuras no calendário
+                        max={new Date().toISOString().split("T")[0]} 
+                        
+                        // --- AQUI ESTÁ A NOVA FUNÇÃO ---
+                        onClick={(e) => {
+                            try {
+                                e.target.showPicker(); // Força abrir o calendário
+                            } catch (error) {
+                                // Ignora se o navegador não suportar
+                            }
+                        }}
+                        style={{ cursor: 'pointer' }} 
+                    />
+                </Form.Group>
+            </div>
+            <div className="col-md-6">
+                <Form.Group className="mb-3">
+                    <Form.Label>Tipo *</Form.Label>
+                    <Form.Select value={tipoId} onChange={e => setTipoId(e.target.value)}>
+                        <option value="">Selecione...</option>
+                        {tipos.map(t => (
+                            <option key={t.id} value={t.id}>{t.nome}</option>
+                        ))}
+                    </Form.Select>
+                </Form.Group>
+            </div>
+          </div>
 
-          <Button variant="success" type="submit" size="lg">
-            Registrar Objeto 💾
+          <Form.Group className="mb-3">
+              <Form.Label>Quem encontrou? *</Form.Label>
+              <Form.Control type="text" value={quem} onChange={e => setQuem(e.target.value)} />
+          </Form.Group>
+
+          <Form.Group className="mb-3">
+              <Form.Label>Foto do Objeto</Form.Label>
+              <Form.Control type="file" onChange={(e) => setArquivo(e.target.files[0])} />
+          </Form.Group>
+
+          <Form.Group className="mb-3">
+              <Form.Label>Observações</Form.Label>
+              <Form.Control as="textarea" rows={3} value={obs} onChange={e => setObs(e.target.value)} />
+          </Form.Group>
+
+          <Button variant="primary" type="submit" className="w-100" disabled={enviando}>
+            {enviando ? 'Enviando...' : 'Cadastrar'}
           </Button>
         </Form>
       </Card>
     </Container>
   );
-};
-
-export default Cadastro;
+}

@@ -1,40 +1,35 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import 'bootstrap/dist/css/bootstrap.min.css';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Header from './components/Header'; // O Menu do topo
 
-// Importa os componentes de layout
-import Header from './components/Header';
-import Footer from './components/Footer.js';
-
-// Importa as páginas da aplicação
+// Importando as páginas que criamos
 import Vitrine from './pages/Vitrine';
 import Cadastro from './pages/Cadastro';
 import Gerenciamento from './pages/Gerenciamento';
 
 function App() {
   return (
-    <Router>
-      {/* O Header fica fora do Routes para ser exibido em todas as páginas */}
-      <Header /> 
+    <BrowserRouter>
+      {/* O Header fica fora das rotas para aparecer em todas as páginas */}
+      <Header />
       
-      <main className="container mt-4 mb-5">
+      <div className="container mt-4">
         <Routes>
-          {/* Rota da página inicial - Vitrine de Objetos */}
-          <Route path="/" element={<Vitrine />} /> 
-          
-          {/* Rota para o Cadastro de um novo objeto */}
-          <Route path="/cadastrar" element={<Cadastro />} /> 
-          
-          {/* Rota para Gerenciamento (Opção "O objeto é meu") */}
-          <Route path="/gerenciar" element={<Gerenciamento />} />
-          
-          {/* Pode adicionar uma rota para 404/Não Encontrado se desejar */}
-        </Routes>
-      </main>
+          {/* Rota da Página Inicial (Vitrine) */}
+          <Route path="/" element={<Vitrine />} />
 
-      {/* O Footer também fica fora do Routes */}
-      <Footer />
-    </Router>
+          {/* Rota da Página de Cadastro - Era aqui que faltava! */}
+          <Route path="/cadastro" element={<Cadastro />} />
+
+          {/* Rota da Página de Gerenciamento (O objeto é meu) */}
+          <Route path="/gerenciamento" element={<Gerenciamento />} />
+        </Routes>
+      </div>
+
+      <footer className="text-center mt-5 mb-3 text-muted">
+        <small>© 2025 Unoeste - Desenvolvimento de Sistemas</small>
+      </footer>
+    </BrowserRouter>
   );
 }
 
